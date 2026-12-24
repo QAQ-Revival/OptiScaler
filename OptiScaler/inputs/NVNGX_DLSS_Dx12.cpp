@@ -384,13 +384,7 @@ NVSDK_NGX_API NVSDK_NGX_Result NVSDK_NGX_D3D12_Shutdown(void)
     // UnhookAll();
     DLSSFeatureDx12::Shutdown(D3D12Device);
 
-    // Added `&& !State::Instance().isShuttingDown` hack for crash on exit
-    if (Config::Instance()->DLSSEnabled.value_or_default() && NVNGXProxy::IsDx12Inited() &&
-        NVNGXProxy::D3D12_Shutdown() != nullptr && !State::Instance().isShuttingDown)
-    {
-        auto result = NVNGXProxy::D3D12_Shutdown()();
-        NVNGXProxy::SetDx12Inited(false);
-    }
+    // The driver is not told; see NVSDK_NGX_D3D12_Shutdown1.
 
     // Unhooking and cleaning stuff causing issues during shutdown.
     // Disabled for now to check if it cause any issues
@@ -429,13 +423,9 @@ NVSDK_NGX_API NVSDK_NGX_Result NVSDK_NGX_D3D12_Shutdown1(ID3D12Device* InDevice)
         Nvngx_FG::D3D12_Shutdown1(InDevice);
     }
 
-    // Added `&& !State::Instance().isShuttingDown` hack for crash on exit
-    if (Config::Instance()->DLSSEnabled.value_or_default() && NVNGXProxy::IsDx12Inited() &&
-        NVNGXProxy::D3D12_Shutdown1() != nullptr && !State::Instance().isShuttingDown)
-    {
-        auto result = NVNGXProxy::D3D12_Shutdown1()(InDevice);
-        NVNGXProxy::SetDx12Inited(false);
-    }
+    // Not passed on. The driver's NGX core faults here once OptiScaler stands between it and the game, and games call
+    // this while they quit, so it showed as a crash on exit. A core left up is freed with the process, and a game that
+    // starts NGX again finds it initialised.
 
     return NVSDK_NGX_D3D12_Shutdown();
 }

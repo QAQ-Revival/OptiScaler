@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "DlssNrFeature_Vk.h"
+#include "DlssNr_Live.h"
 
 #include <Config.h>
 #include <State.h>
@@ -61,6 +62,7 @@ struct VkState
     PFN_VkCreate create = nullptr;
     PFN_VkEvaluate evaluate = nullptr;
     PFN_VkRelease release = nullptr;
+    PFN_VkRelease shutdown = nullptr;
 
     VkInstance instance = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
@@ -426,6 +428,7 @@ bool LoadForwarder()
     g_vk.create = (PFN_VkCreate) GetProcAddress(g_vk.forwarder, "dlssnr_vk_create");
     g_vk.evaluate = (PFN_VkEvaluate) GetProcAddress(g_vk.forwarder, "dlssnr_vk_evaluate");
     g_vk.release = (PFN_VkRelease) GetProcAddress(g_vk.forwarder, "dlssnr_vk_release");
+    g_vk.shutdown = (PFN_VkRelease) GetProcAddress(g_vk.forwarder, "dlssnr_vk_shutdown");
 
     if (g_vk.init == nullptr || g_vk.create == nullptr || g_vk.evaluate == nullptr)
     {
@@ -495,6 +498,8 @@ std::optional<double> LastGpuTimeVk() { return g_vk.lastGpuTime; }
 void EvaluateAfterUpscaleVk(VkCommandBuffer cmdBuffer, NVSDK_NGX_Parameter* params, VkInstance instance,
                             VkPhysicalDevice physicalDevice, VkDevice device)
 {
+    Live::Tick(true);
+
     auto& cfg = *Config::Instance();
 
     if (!cfg.DlssNrEnabled.value_or_default())
@@ -1194,6 +1199,9 @@ void ShutdownVk(bool deviceAlive)
         g_vk.release(g_vk.feature);
 
     g_vk.feature = nullptr;
+
+    if (g_vk.shutdown != nullptr && g_vk.device != VK_NULL_HANDLE)
+        g_vk.shutdown(g_vk.device);
 
     DestroyImage(g_vk.output);
     DestroyImage(g_vk.proxy);

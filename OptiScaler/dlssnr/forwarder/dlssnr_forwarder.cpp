@@ -134,6 +134,7 @@ __declspec(dllexport) int dlssnr_call_last_create = 0;
 
 using PFN_NrVkInitExt = int(__cdecl *)(unsigned long long, const wchar_t *, void *, void *, void *,
                                        const void *, int);
+using PFN_NrVkShutdown1 = int(__cdecl *)(void *);
 using PFN_NrVkCreate = int(__cdecl *)(void *, int, const void *, void **);
 using PFN_NrVkEvaluate = int(__cdecl *)(void *, const void *, const void *, void *);
 
@@ -731,6 +732,20 @@ __declspec(dllexport) void dlssnr_vk_release(void *feature) {
     }
 }
 
+// Tells the model its device is about to go. Left out, it kept the device and touched it again while the process
+// unloaded, which showed as a crash on exit.
+__declspec(dllexport) void dlssnr_vk_shutdown(void *device) {
+    if (!g_vk.module || !g_vk.initialised || device == nullptr) {
+        return;
+    }
+    auto shutdown = (PFN_NrVkShutdown1) GetProcAddress(g_vk.module, "NVSDK_NGX_VULKAN_Shutdown1");
+    if (shutdown != nullptr) {
+        volatile int ignored = shutdown(device);
+        (void) ignored;
+    }
+    g_vk.initialised = false;
+}
+
 // Creates a persistent Neural Rendering feature. The handle records initialisation work into cmd, so it
 // must outlive that command list's execution; releasing it early loses the device.
 __declspec(dllexport) void *dlssnr_call_create(const wchar_t *snippetPath, const wchar_t *dataPath,
@@ -887,3 +902,13 @@ __declspec(dllexport) void dlssnr_call_release(void *feature) {
 }
 
 } // extern "C"
+
+// The process is ending and only this thread is left. Modules unload newest first, and the DLSS library, older than
+// this one, would next release a Vulkan device the game has already destroyed: a crash report for a game that quit
+// normally. Nothing after this point has work left to do, so the exit is finished here.
+BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID terminating) {
+    if (reason == DLL_PROCESS_DETACH && terminating != nullptr && g_vk.module != nullptr) {
+        TerminateProcess(GetCurrentProcess(), 0);
+    }
+    return TRUE;
+}

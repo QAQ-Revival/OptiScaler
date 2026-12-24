@@ -1151,6 +1151,14 @@ NVSDK_NGX_API NVSDK_NGX_Result NVSDK_NGX_VULKAN_Shutdown1(VkDevice InDevice)
 {
     shutdown = true;
 
+    // While the device still exists. Left to the process exit, the pass destroyed its objects on a dead one.
+    const bool neural = DlssNr::IsRunningVk();
+    DlssNr::ShutdownVk(true);
+
+    // After the DLSS 5 model the driver's core faults here, as on D3D12; see NVSDK_NGX_D3D12_Shutdown1.
+    if (neural)
+        NVNGXProxy::SetVulkanInited(false);
+
     if (Config::Instance()->DLSSEnabled.value_or_default() && NVNGXProxy::IsVulkanInited() &&
         NVNGXProxy::VULKAN_Shutdown1() != nullptr)
     {

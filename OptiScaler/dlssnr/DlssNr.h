@@ -19,3 +19,4 @@
 //   menu/menu_common.cpp              the settings panel
 
 #include "DlssNrFeature_Dx12.h"
+#include "DlssNr_Live.h"

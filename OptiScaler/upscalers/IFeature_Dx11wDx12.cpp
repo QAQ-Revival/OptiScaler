@@ -473,6 +473,9 @@ bool IFeature_Dx11wDx12::Evaluate(ID3D11DeviceContext* InDeviceContext, NVSDK_NG
 
         }
 
+        // Before the switch is read: this is also what can turn it back on.
+        DlssNr::Live::Tick(false);
+
         if (dx12EvalResult && Config::Instance()->DlssNrEnabled.value_or_default())
         {
             DlssNr::EvaluateAfterUpscale(cmdList, InParameters, Dx12CommandQueue);
