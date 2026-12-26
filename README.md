@@ -1,3 +1,15 @@
+<p align="center">
+  <img src=".github/mira.svg" alt="OptiScaler 图标" width="144" />
+</p>
+
+<h1 align="center">OptiScaler</h1>
+
+<p align="center">
+  为 Mira 提供 XeSS 超分辨率和 DLSS 5 神经渲染支持，可在游戏运行时调节参数。
+</p>
+
+---
+
 <div align="center">
 
   ![Logo](https://github.com/user-attachments/assets/c7dad5da-0b29-4710-8a57-b58e4e407abd)
